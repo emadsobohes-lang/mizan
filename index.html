@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ميزان — التقطيع العروضي للشعر العربي</title>
+<meta name="description" content="أداة مجانية تقطّع بيت الشعر عروضيًا وتحدد بحره من البحور الستة عشر، مع الزحافات والعلل والقافية. تعمل على جهازك بدون إرسال بياناتك.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%231f5f5b%27/%3E%3Ctext x=%2716%27 y=%2724%27 font-size=%2722%27 text-anchor=%27middle%27 fill=%27white%27%3Eم%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>ميزان</h1>
+  <p class="sub">التقطيع العروضي للشعر العربي على البحور الستة عشر</p>
+</header>
+<main>
+  <section class="card">
+    <label for="inp">اكتب البيت (الصدر في سطر والعجز في سطر، أو افصل بينهما بـ <b>*</b>)</label>
+    <textarea id="inp" rows="4" spellcheck="false" placeholder="عَلَى قَدْرِ أَهْلِ العَزْمِ تَأْتِي العَزَائِمُ&#10;وَتَأْتِي عَلَى قَدْرِ الكِرَامِ المَكَارِمُ"></textarea>
+    <p class="hint">يمكنك كتابة عدة أبيات، كل بيت في سطرين. إن لم يكن النص مشكولًا اضغط «تشكيل تلقائي»، راجع التشكيل وصحّحه بيدك، ثم اضغط «قطّع».</p>
+    <label for="meter" class="lbl2">البحر</label>
+    <select id="meter"><option value="">تلقائي (حدّد البحر بنفسي)</option></select>
+    <p class="hint">إذا كنت تعرف بحر القصيدة اخترْه، فتُظهر الأداة بالضبط أي حرف أو حركة تغيّرها ليصح البيت على هذا البحر.</p>
+    <div class="row">
+      <button id="btnTash" class="secondary" disabled>تشكيل تلقائي</button>
+      <button id="btnScan" disabled>قطّع</button>
+    </div>
+    <p id="status" class="status" role="status">جارٍ تحميل المحرك…</p>
+  </section>
+  <section id="out" aria-live="polite"></section>
+</main>
+<footer>
+  <p>يعمل المحرك العروضي بمكتبة <a href="https://github.com/cnemri/pyarud">PyArud</a> (رخصة MIT) للمطوّر Chaker Nemri. التشكيل التلقائي بنموذج <a href="https://github.com/mush42/libtashkeel">libtashkeel</a> (رخصة MIT). كل شيء يُنفَّذ داخل متصفحك، ولا يُرسل نصك إلى أي خادم.</p>
+  <p>التشكيل التلقائي قد يخطئ، وخطأ حركة واحدة يغيّر التقطيع، فراجعه دائمًا.</p>
+</footer>
+<script src="vendor/ort/ort.wasm.min.js"></script>
+<script src="vendor/pyodide/pyodide.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
