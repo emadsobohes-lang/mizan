@@ -15,12 +15,19 @@
 </header>
 <main>
   <section class="card">
+    <label for="mode" class="lbl2">نوع القصيدة</label>
+    <select id="mode"><option value="verse">شعر عمودي (بيت: صدر وعجز)</option><option value="tafila">شعر تفعيلة (سطر بسطر)</option></select>
     <label for="inp">اكتب البيت (الصدر في سطر والعجز في سطر، أو افصل بينهما بـ <b>*</b>)</label>
     <textarea id="inp" rows="4" spellcheck="false" placeholder="عَلَى قَدْرِ أَهْلِ العَزْمِ تَأْتِي العَزَائِمُ&#10;وَتَأْتِي عَلَى قَدْرِ الكِرَامِ المَكَارِمُ"></textarea>
     <p class="hint">يمكنك كتابة عدة أبيات، كل بيت في سطرين. إن لم يكن النص مشكولًا اضغط «تشكيل تلقائي»، راجع التشكيل وصحّحه بيدك، ثم اضغط «قطّع».</p>
     <label for="meter" class="lbl2">البحر</label>
     <select id="meter"><option value="">تلقائي (حدّد البحر بنفسي)</option></select>
     <p class="hint">إذا كنت تعرف بحر القصيدة اخترْه، فتُظهر الأداة بالضبط أي حرف أو حركة تغيّرها ليصح البيت على هذا البحر.</p>
+    <div id="tafBox" hidden>
+      <label for="family" class="lbl2">التفعيلة</label>
+      <select id="family"><option value="">تلقائي (تُكتشف من السطور)</option></select>
+      <p class="hint">في شعر التفعيلة يُقطَّع كل سطر على تفعيلة واحدة تتكرر، ويجوز الزحاف وقِصر السطر. اكتب كل سطر في سطر. الأداة تُظهر السطور التي تكسر الوزن وأي حرف تغيّره.</p>
+    </div>
     <div class="row">
       <button id="btnTash" class="secondary" disabled>تشكيل تلقائي</button>
       <button id="btnScan" disabled>قطّع</button>

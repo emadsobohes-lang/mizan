@@ -1,12 +1,16 @@
 import { loadTashkeel, tashkeel } from './tashkeel.js';
 const $ = id => document.getElementById(id);
 const inp = $('inp'), btnT = $('btnTash'), btnS = $('btnScan'), statusEl = $('status'), out = $('out');
-let py = null, analyze = null, tashReady = false;
+let py = null, analyze = null, analyzeTaf = null, tashReady = false;
 const setStatus = (t, err = false) => { statusEl.textContent = t; statusEl.className = 'status' + (err ? ' err' : ''); };
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const METERS = [['taweel','الطويل'],['madeed','المديد'],['baseet','البسيط'],['wafer','الوافر'],['kamel','الكامل'],['hazaj','الهزج'],['rajaz','الرجز'],['ramal','الرمل'],['saree','السريع'],['munsareh','المنسرح'],['khafeef','الخفيف'],['mudhare','المضارع'],['muqtadheb','المقتضب'],['mujtath','المجتث'],['mutakareb','المتقارب'],['mutadarak','المتدارك']];
 const meterSel = $('meter');
 METERS.forEach(([k, n]) => { const o = document.createElement('option'); o.value = k; o.textContent = 'بحر ' + n; meterSel.appendChild(o); });
+const FAMS = [['kamil','الكامل: متفاعلن'],['rajaz','الرجز: مستفعلن'],['raml','الرمل: فاعلاتن'],['hazaj','الهزج: مفاعيلن'],['mutaqarib','المتقارب: فعولن'],['mutadarik','المتدارك: فاعلن'],['wafir','الوافر: مفاعلتن']];
+const famSel = $('family'), modeSel = $('mode'), tafBox = $('tafBox');
+FAMS.forEach(([k, n]) => { const o = document.createElement('option'); o.value = k; o.textContent = n; famSel.appendChild(o); });
+modeSel.onchange = () => { const t = modeSel.value === 'tafila'; tafBox.hidden = !t; meterSel.parentElement && ($('meter').hidden = t); document.querySelectorAll('label[for=meter],label[for=meter]+select,label[for=meter]+select+p').forEach(e => e.hidden = t); };
 const HARAKA = { damma: 'ضمة', kasra: 'كسرة', fatha: 'فتحة', sukun: 'سكون' };
 const TYPE = { tam: 'تام', majzoo: 'مجزوء', mashtoor: 'مشطور', manhook: 'منهوك', mukhalla: 'مخلّع' };
 const STATUS = { ok: 'سالمة', broken: 'مكسورة', missing: 'ناقصة', extra_bits: 'زائدة' };
@@ -18,6 +22,8 @@ async function init() {
     py.unpackArchive(buf, 'zip');
     py.runPython(await (await fetch('glue.py')).text());
     analyze = py.globals.get('analyze');
+    py.runPython(await (await fetch('tafila.py')).text());
+    analyzeTaf = py.globals.get('analyze_tafila');
     btnS.disabled = false;
     setStatus('جاهز. جارٍ تحميل نموذج التشكيل…');
   } catch (e) { setStatus('تعذّر تحميل المحرك: ' + e, true); console.error(e); return; }
@@ -138,7 +144,35 @@ btnT.onclick = async () => {
   btnT.disabled = false;
 };
 
+function tafLine(r0, line, i) {
+  const alt = (!r0.ok && r0.alt) ? r0.alt : null;
+  const r = alt ? alt.r : r0;
+  const bad = r.feet.filter(f => f.fixes.length);
+  const ok = r.ok;
+  const feet = r.feet.map(f => {
+    const hl = new Set(f.fixes.map(x => x.at));
+    const base = r.feet[0] ? 0 : 0;
+    return `<div class="foot ${f.fixes.length ? 'broken' : 'ok'}"><div class="n">${esc(f.kind)}</div><div class="o">${esc(f.words)}</div><div class="o">${esc(f.bits)}${f.fixes.length ? ' ← المطلوب ' + esc(f.want) : ''}</div></div>`;
+  }).join('');
+  const fx = bad.length ? `<div class="fix"><ul>${bad.map(f => f.fixes.map(x => `<li>${esc(x.msg)} (في «${esc(f.words)}»)</li>`).join('')).join('')}</ul></div>` : '';
+  return `<section class="card verse"><h2>السطر ${i + 1} <span class="chip ${ok ? 'ok' : 'bad'}">${ok ? (alt ? 'يصح على ' + esc(alt.name) : 'على الوزن') : 'يكسر الوزن'}</span></h2><div class="text">${esc(line)}</div><div class="feet">${feet}</div>${fx}</section>`;
+}
+function scanTafila() {
+  const lines = inp.value.split('\n').map(l => l.trim()).filter(Boolean);
+  if (!lines.length) { setStatus('اكتب سطرًا أولًا.', true); return; }
+  const poor = lines.some(l => !hasTashkeel(l));
+  let res;
+  try { res = JSON.parse(analyzeTaf(JSON.stringify(lines), famSel.value || undefined)); }
+  catch (e) { setStatus('خطأ في التقطيع: ' + e, true); console.error(e); return; }
+  const okc = res.results.filter(r => r.ok).length, altc = res.results.filter(r => !r.ok && r.alt).length;
+  let html = `<section class="card summary"><b>${res.lines.length} سطرًا</b>، التفعيلة ${famSel.value ? 'المختارة' : 'الأرجح'}: <b>${esc(res.foot)}</b> (${esc(res.name)})، السليمة على هذه التفعيلة ${okc}${altc ? '، وتصح على الكامل أو الوافر أو مزيج منهما ' + altc : ''}، والتي تكسر الوزن ${res.lines.length - okc - altc}.</section>`;
+  html += res.results.map((r, i) => tafLine(r, res.lines[i], i)).join('');
+  out.innerHTML = html;
+  setStatus(poor ? 'تنبيه: التشكيل ناقص، والنتيجة قد تكون خاطئة. استخدم «تشكيل تلقائي» وراجعه.' : 'تمّ التقطيع. أغلب الكسور سببها حركة خاطئة في التشكيل، فراجع السطر قبل أن تعدّه كسرًا.', poor);
+  window.__lastResult = res;
+}
 btnS.onclick = () => {
+  if (modeSel.value === 'tafila') return scanTafila();
   const pairs = parseVerses(inp.value);
   if (!pairs.length) { setStatus('اكتب بيتًا أولًا.', true); return; }
   const poor = pairs.some(([a, b]) => !hasTashkeel(a) || (b && !hasTashkeel(b)));
